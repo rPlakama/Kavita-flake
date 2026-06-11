@@ -12,11 +12,10 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   version = "0.9.0.2";
 
   src = fetchGit {
-    owner = "kareadita";
-    repo = "kavita";
+    name = "Kavita";
+    url = "https://github.com/Kareadita/Kavita";
     rev = "c1ca4f19f76fa0d091af5f6f25e3b8705e80f422";
-    ref = "master";
-
+    ref = "develop";
   };
 
   backend = buildDotnetModule {
@@ -47,7 +46,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "kavita-frontend";
     inherit (finalAttrs) version src;
 
-    sourceRoot = "${finalAttrs.src.name}/UI/Web";
+    sourceRoot = "Kavita/UI/Web";
 
     npmBuildScript = "prod";
     npmFlags = [ "--legacy-peer-deps" ];

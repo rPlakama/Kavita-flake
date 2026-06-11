@@ -20,7 +20,7 @@
       {
         packages = {
           default = self.packages.${system}.kavita;
-          kavita = pkgs.callPackage ./package.nix.nix {
+          kavita = pkgs.callPackage ./package.nix {
           };
         };
       }
