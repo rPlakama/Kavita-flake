@@ -1,20 +1,32 @@
 #!/usr/bin/env nix-shell
-#! nix-shell -i bash -p common-updater-scripts curl jq nix-prefetch-github prefetch-npm-deps
+#! nix-shell -i bash -p curl jq prefetch-npm-deps
 
 set -euo pipefail
 
-latest_version=$(curl -s https://api.github.com/repos/Kareadita/Kavita/releases/latest | jq -r '.tag_name' | tr -d v)
+REPO="Kareadita/Kavita"
+SCRIPT_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 
-pushd "$(mktemp -d)"
-curl -s https://raw.githubusercontent.com/Kareadita/Kavita/v${latest_version}/UI/Web/package-lock.json -o package-lock.json
-npmDepsHash=$(prefetch-npm-deps package-lock.json)
-rm -f package-lock.json
-popd
+release=$(curl -sS "https://api.github.com/repos/$REPO/releases/latest")
+latest_version=$(echo "$release" | jq -r '.tag_name' | tr -d v)
 
-update-source-version kavita "$latest_version"
+rev=$(curl -sS "https://api.github.com/repos/$REPO/git/ref/tags/v${latest_version}" | jq -r '.object.sha')
+if [[ "$rev" == "null" || -z "$rev" ]]; then
+    echo "error: could not resolve tag v${latest_version}" >&2
+    exit 1
+fi
 
-pushd "$(dirname "${BASH_SOURCE[0]}")"
-sed -E 's#\bnpmDepsHash = ".*?"#npmDepsHash = "'"$npmDepsHash"'"#' -i package.nix
-popd
+tmpdir=$(mktemp -d)
+trap 'rm -rf "$tmpdir"' EXIT
 
-$(nix-build -A kavita.backend.fetch-deps --no-out-link)
+curl -sS "https://raw.githubusercontent.com/$REPO/v${latest_version}/UI/Web/package-lock.json" \
+    -o "$tmpdir/package-lock.json"
+npmDepsHash=$(prefetch-npm-deps "$tmpdir/package-lock.json")
+rm -f "$tmpdir/package-lock.json"
+
+pushd "$SCRIPT_DIR" >/dev/null
+sed -i "s/^  version = \".*\"/  version = \"$latest_version\"/" package.nix
+sed -i "s/^    rev = \".*\"/    rev = \"$rev\"/" package.nix
+sed -i "s#^\\(\\s*\\)npmDepsHash = \".*\"#\\1npmDepsHash = \"$npmDepsHash\"#" package.nix
+popd >/dev/null
+
+nix-build -A kavita.backend.fetch-deps --no-out-link

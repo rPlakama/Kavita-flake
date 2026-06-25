@@ -14,8 +14,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   src = fetchGit {
     name = "Kavita";
     url = "https://github.com/Kareadita/Kavita";
-    rev = "c1ca4f19f76fa0d091af5f6f25e3b8705e80f422";
-    ref = "develop";
+    rev = "6bcd5689385d0e96824982d843c54f15ce784ddc";
   };
 
   backend = buildDotnetModule {
